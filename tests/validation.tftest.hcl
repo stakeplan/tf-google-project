@@ -6,6 +6,12 @@ provider "google" {
   access_token = "validation-only"
 }
 
+provider "google-beta" {
+  project      = "stakeplan-test-project-0000"
+  region       = "us-central1"
+  access_token = "validation-only"
+}
+
 run "baseline" {
   command = plan
 

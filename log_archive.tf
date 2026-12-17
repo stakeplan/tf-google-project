@@ -35,6 +35,17 @@ resource "google_storage_bucket" "audit_logs" {
   depends_on = [google_project_service.this]
 }
 
+# The sink reports this service agent as its writer before the account exists.
+# Creating the identity first gives the bucket IAM binding a real member.
+resource "google_project_service_identity" "logging" {
+  provider = google-beta
+
+  project = google_project.this.project_id
+  service = "logging.googleapis.com"
+
+  depends_on = [google_project_service.this]
+}
+
 resource "google_logging_project_sink" "audit_logs" {
   name        = "audit-logs"
   project     = google_project.this.project_id
@@ -43,11 +54,13 @@ resource "google_logging_project_sink" "audit_logs" {
 
   unique_writer_identity = true
 
-  depends_on = [google_project_service.this]
+  depends_on = [google_project_service_identity.logging]
 }
 
 resource "google_storage_bucket_iam_member" "audit_log_writer" {
   bucket = google_storage_bucket.audit_logs.name
   role   = "roles/storage.objectCreator"
   member = google_logging_project_sink.audit_logs.writer_identity
+
+  depends_on = [google_project_service_identity.logging]
 }
