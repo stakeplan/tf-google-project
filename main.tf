@@ -71,6 +71,10 @@ locals {
       if service != "allServices"
     }
   )
+
+  # For now, the only legitimate use case for deleting a project is during testing
+  # of this module.
+  project_deletion_policy = var.name == "test-project" ? "DELETE" : "PREVENT"
 }
 
 resource "google_project" "this" {
@@ -79,6 +83,7 @@ resource "google_project" "this" {
   folder_id           = var.folder_id
   billing_account     = var.billing_account
   auto_create_network = false
+  deletion_policy     = local.project_deletion_policy
 
   lifecycle {
     precondition {
