@@ -1,3 +1,11 @@
+# Plan-only checks. The token is not sent to Google; it stops the provider
+# from requiring Application Default Credentials during configuration.
+provider "google" {
+  project      = "stakeplan-test-project-0000"
+  region       = "us-central1"
+  access_token = "validation-only"
+}
+
 run "baseline" {
   command = plan
 
