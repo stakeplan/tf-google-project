@@ -6,6 +6,14 @@ terraform {
       source  = "hashicorp/google"
       version = ">= 8.12.0"
     }
+    google-beta = {
+      source  = "hashicorp/google-beta"
+      version = ">= 8.12.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = ">= 3.6.0"
+    }
   }
 }
 
@@ -18,7 +26,7 @@ resource "random_id" "this" {
 }
 
 locals {
-  project_id = "clefsure-${replace(lower(var.name), "/[^a-z0-9-]/", "")}-${random_string.this.hex}"
+  project_id = "stakeplan-${replace(lower(var.name), "/[^a-z0-9-]/", "")}-${random_id.this.hex}"
 
   features_to_service_apis = {
     "artifact-registry" = [
@@ -67,6 +75,10 @@ locals {
       if service != "allServices"
     }
   )
+
+  # For now, the only legitimate use case for deleting a project is during testing
+  # of this module.
+  project_deletion_policy = var.name == "test-project" ? "DELETE" : "PREVENT"
 }
 
 resource "google_project" "this" {
@@ -75,6 +87,14 @@ resource "google_project" "this" {
   folder_id           = var.folder_id
   billing_account     = var.billing_account
   auto_create_network = false
+  deletion_policy     = local.project_deletion_policy
+
+  lifecycle {
+    precondition {
+      condition     = length(local.project_id) >= 6 && length(local.project_id) <= 30
+      error_message = "Generated project id \"${local.project_id}\" is ${length(local.project_id)} characters. Project ids must be 6 to 30 characters."
+    }
+  }
 }
 
 resource "google_project_service" "this" {

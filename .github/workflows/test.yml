@@ -1,0 +1,83 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  static:
+    name: Static
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+
+      - name: Validate
+        run: ./scripts/test.sh validation
+
+  integration:
+    name: Integration
+    needs: static
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: tf-google-project-folder
+      cancel-in-progress: false
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_folder_id: ${{ vars.GCP_FOLDER_ID }}
+      TF_VAR_billing_account: ${{ vars.GCP_BILLING_ACCOUNT }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+
+      - name: Require GCP settings
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+        run: |
+          missing=0
+          for name in GCP_PROJECT_ID TF_VAR_folder_id TF_VAR_billing_account GCP_SERVICE_ACCOUNT GCP_WORKLOAD_IDENTITY_PROVIDER; do
+            if [[ -z "${!name}" ]]; then
+              echo "${name} is empty."
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            echo "Set repository variables GCP_PROJECT_ID, GCP_FOLDER_ID, and GCP_BILLING_ACCOUNT, and secrets GCP_SERVICE_ACCOUNT and GCP_WORKLOAD_IDENTITY_PROVIDER."
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Integration test
+        run: ./scripts/test.sh integration
+
+      - name: Shut down test project
+        if: always()
+        run: ./scripts/shutdown-test-project.sh

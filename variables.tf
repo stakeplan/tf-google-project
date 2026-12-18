@@ -57,14 +57,14 @@ variable "log_archive_retention_days" {
 
 variable "essential_contacts" {
   description = "A map of essential contacts for the project for SECURITY, TECHNICAL, and SUSPENSION roles."
-  type        = object({
-    security = list(string)
-    technical = list(string)
+  type = object({
+    security   = list(string)
+    technical  = list(string)
     suspension = list(string)
   })
-  default     = {
-    security = []
-    technical = []
+  default = {
+    security   = []
+    technical  = []
     suspension = []
   }
 }
