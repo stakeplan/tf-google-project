@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        required: true
+        type: choice
+        default: patch
+        options:
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Require main
+        run: |
+          if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "Releases can only be created from main."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Require successful tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="$(git rev-parse HEAD)"
+          conclusion="$(
+            gh run list \
+              --workflow test.yml \
+              --commit "$sha" \
+              --json conclusion,status,headBranch \
+              --jq '[.[] | select(.status == "completed" and .headBranch == "main")] | .[0].conclusion // empty'
+          )"
+          if [[ "$conclusion" != "success" ]]; then
+            echo "The Test workflow has not succeeded on main for ${sha}."
+            echo "Wait for Test to finish successfully, then run Release again."
+            exit 1
+          fi
+
+      - name: Determine next version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          tag="$(./scripts/next-version.sh "$BUMP")"
+          if git show-ref --verify --quiet "refs/tags/${tag}"; then
+            echo "Tag ${tag} already exists."
+            exit 1
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Releasing ${tag} (${BUMP})"
+
+      - name: Create tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release ${TAG}"
+          git push origin "$TAG"
+          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
