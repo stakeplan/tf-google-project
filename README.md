@@ -116,13 +116,13 @@ module "project" {
 
 `./scripts/test.sh` checks formatting, initializes providers, and validates the module. It then runs one or both Terraform test suites.
 
-Validation tests are plan-only. They use a dummy access token and do not call Google. They cover the baseline project, the `artifact-registry` feature, essential contacts, and rejected values for retention, archive location, and audit log types.
+Validation tests are plan-only. They use a dummy access token and do not call Google. They cover the baseline project, each supported feature, essential contacts, and rejected values for retention, archive location, and audit log types.
 
 ```bash
 ./scripts/test.sh validation
 ```
 
-Integration tests create a real project named `test-project` in the folder you name, apply the module with the `artifact-registry` feature, plan a second time to check that the configuration is stable, then destroy. The generated project id matches `stakeplan-test-project-` plus four hex digits.
+Integration tests create a real project named `test-project` in the folder you name, apply the module with every supported feature, plan a second time to check that the configuration is stable, then destroy. The generated project id matches `stakeplan-test-project-` plus four hex digits.
 
 A locked audit bucket cannot be deleted after Cloud Audit Logs land in it, and Cloud Storage places a lien that blocks project deletion. After the test, `scripts/shutdown-test-project.sh` removes liens on matching test projects in that folder and requests project deletion. Shutdown only acts on projects whose display name is `test-project` and whose id matches that pattern.
 

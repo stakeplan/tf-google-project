@@ -95,6 +95,19 @@ run "baseline" {
   }
 
   assert {
+    condition = alltrue([
+      for service in [
+        "artifactregistry.googleapis.com",
+        "sts.googleapis.com",
+        "iamcredentials.googleapis.com",
+        "servicemanagement.googleapis.com",
+        "cloudbilling.googleapis.com",
+      ] : !contains(keys(google_project_service.this), service)
+    ])
+    error_message = "A feature API was enabled when features was empty."
+  }
+
+  assert {
     condition     = google_org_policy_policy.disable_service_account_key_creation.spec[0].rules[0].enforce == "TRUE" && google_org_policy_policy.disable_default_grand_service_account.spec[0].rules[0].enforce == "TRUE" && google_org_policy_policy.disable_storage_public_access.spec[0].rules[0].enforce == "TRUE" && google_org_policy_policy.disable_legacy_bucket_acl.spec[0].rules[0].enforce == "TRUE"
     error_message = "An organization policy was not enforced."
   }
@@ -112,15 +125,82 @@ run "artifact_registry_feature" {
   }
 
   assert {
+    condition     = google_project_service.this["artifactregistry.googleapis.com"].service == "artifactregistry.googleapis.com"
+    error_message = "The artifact-registry feature did not enable artifactregistry.googleapis.com."
+  }
+
+  assert {
+    condition = alltrue([
+      for service in [
+        "sts.googleapis.com",
+        "iamcredentials.googleapis.com",
+        "servicemanagement.googleapis.com",
+        "cloudbilling.googleapis.com",
+      ] : !contains(keys(google_project_service.this), service)
+    ])
+    error_message = "The artifact-registry feature enabled an API that belongs to another feature."
+  }
+}
+
+run "workload_identity_federation_feature" {
+  command = plan
+
+  variables {
+    name                 = "example"
+    folder_id            = "0"
+    billing_account      = "000000-000000-000000"
+    log_archive_location = "us-central1"
+    features             = ["workload-identity-federation"]
+  }
+
+  assert {
+    condition = alltrue([
+      for service in [
+        "sts.googleapis.com",
+        "iamcredentials.googleapis.com",
+        "servicemanagement.googleapis.com",
+      ] : google_project_service.this[service].service == service
+    ])
+    error_message = "The workload-identity-federation feature did not enable its APIs."
+  }
+
+  assert {
+    condition = alltrue([
+      for service in [
+        "artifactregistry.googleapis.com",
+        "cloudbilling.googleapis.com",
+      ] : !contains(keys(google_project_service.this), service)
+    ])
+    error_message = "The workload-identity-federation feature enabled an API that belongs to another feature."
+  }
+}
+
+run "project_factory_feature" {
+  command = plan
+
+  variables {
+    name                 = "example"
+    folder_id            = "0"
+    billing_account      = "000000-000000-000000"
+    log_archive_location = "us-central1"
+    features             = ["project-factory"]
+  }
+
+  assert {
+    condition     = google_project_service.this["cloudbilling.googleapis.com"].service == "cloudbilling.googleapis.com"
+    error_message = "The project-factory feature did not enable cloudbilling.googleapis.com."
+  }
+
+  assert {
     condition = alltrue([
       for service in [
         "artifactregistry.googleapis.com",
         "sts.googleapis.com",
         "iamcredentials.googleapis.com",
         "servicemanagement.googleapis.com",
-      ] : google_project_service.this[service].service == service
+      ] : !contains(keys(google_project_service.this), service)
     ])
-    error_message = "The artifact-registry feature did not enable its APIs."
+    error_message = "The project-factory feature enabled an API that belongs to another feature."
   }
 }
 
