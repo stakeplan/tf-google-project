@@ -31,9 +31,14 @@ locals {
   features_to_service_apis = {
     "artifact-registry" = [
       "artifactregistry.googleapis.com",
-      "sts.googleapis.com",
+    ]
+    "workload-identity-federation" = [
       "iamcredentials.googleapis.com",
+      "sts.googleapis.com",
       "servicemanagement.googleapis.com",
+    ]
+    "project-factory" = [
+      "cloudbilling.googleapis.com",
     ]
   }
 

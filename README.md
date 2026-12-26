@@ -12,7 +12,11 @@ If `project_id` is empty, the project id is `stakeplan-`, the display name lower
 
 Except when `name` is `test-project`, the project uses deletion policy `PREVENT`, so Terraform will not destroy it. `test-project` uses `DELETE` so the integration test can shut the project down.
 
-The module always enables these APIs:
+### Features
+
+`features` lets you name the types of services this project will use. Internally this is translated into a list of APIs that will be enabled on the project.
+
+The module always enables these APIs even `features` is empty:
 
 - `monitoring.googleapis.com`
 - `serviceusage.googleapis.com`
@@ -22,11 +26,33 @@ The module always enables these APIs:
 - `storage.googleapis.com`
 - `orgpolicy.googleapis.com`
 
-`features` currently accepts `artifact-registry`, which also enables `artifactregistry.googleapis.com`, `sts.googleapis.com`, `iamcredentials.googleapis.com`, and `servicemanagement.googleapis.com`.
+
+Each subsections below describes one feature.
+
+#### artifact-registry
+
+The `artifact-registry` feature adds the following API to the list of enabled services:
+* `artifactregistry.googleapis.com`
+
+#### workload-identity-federation
+
+The `workload-identity-federation` feature adds the following APIs to the list of enabled services:
+* `sts.googleapis.com`
+* `iamcredentials.googleapis.com`
+* `servicemanagement.googleapis.com`
+
+#### project-factory
+
+The `project-factory` feature adds the following API to the list of enabled services:
+* `cloudbilling.googleapis.com`
+
+### Audit Logs
 
 Data Access audit logs are enabled for every service: `ADMIN_READ`, `DATA_READ`, and `DATA_WRITE`. `audit_log_exempted_members` can exempt principals. Exemptions are additive. A service-specific entry cannot turn off a log type that `allServices` already enables.
 
 Cloud Audit Logs (`activity`, `data_access`, `system_event`, and `policy`) are exported to a Cloud Storage bucket named `{project_id}-audit-logs`. The bucket uses Archive storage, uniform bucket-level access, and public access prevention. Its retention policy is locked on the first apply. Retention defaults to 365 days, can be increased later, and cannot be shortened or removed. The location must be a single region such as `us-central1` and cannot change after the bucket exists. Archive storage bills each object for at least 365 days.
+
+### Organization Policies
 
 The module enforces these organization policies on the project:
 
@@ -34,6 +60,8 @@ The module enforces these organization policies on the project:
 - `iam.automaticIamGrantsForDefaultServiceAccounts`
 - `storage.publicAccessPrevention`
 - `storage.uniformBucketLevelAccess`
+
+### Essential Contacts
 
 `essential_contacts` can list email addresses for the `SECURITY`, `TECHNICAL`, and `SUSPENSION` notification categories.
 
