@@ -13,7 +13,7 @@ run "project" {
   variables {
     name                 = "test-project"
     log_archive_location = "us-central1"
-    features             = ["artifact-registry"]
+    features             = ["artifact-registry", "workload-identity-federation", "project-factory"]
   }
 
   assert {
@@ -77,6 +77,7 @@ run "project" {
         "sts.googleapis.com",
         "iamcredentials.googleapis.com",
         "servicemanagement.googleapis.com",
+        "cloudbilling.googleapis.com",
       ] : google_project_service.this[service].service == service
     ])
     error_message = "A required API was not enabled."
@@ -95,7 +96,7 @@ run "project_idempotent" {
   variables {
     name                 = "test-project"
     log_archive_location = "us-central1"
-    features             = ["artifact-registry"]
+    features             = ["artifact-registry", "workload-identity-federation", "project-factory"]
   }
 
   assert {
