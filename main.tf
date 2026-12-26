@@ -26,7 +26,7 @@ resource "random_id" "this" {
 }
 
 locals {
-  project_id = "stakeplan-${replace(lower(var.name), "/[^a-z0-9-]/", "")}-${random_id.this.hex}"
+  project_id = var.project_id != "" ? var.project_id : "stakeplan-${replace(lower(var.name), "/[^a-z0-9-]/", "")}-${random_id.this.hex}"
 
   features_to_service_apis = {
     "artifact-registry" = [

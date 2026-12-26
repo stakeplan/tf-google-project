@@ -3,6 +3,12 @@ variable "name" {
   type        = string
 }
 
+variable "project_id" {
+  description = "If specified, sets the project ID to this value, otherwise the project ID is `stakeplan-`, the project name lowercased, a hyphen, and a random ID."
+  type        = string
+  default     = ""
+}
+
 variable "folder_id" {
   description = "The ID of the folder to create the project in"
   type        = string
